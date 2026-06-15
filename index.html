@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redirect mapper</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #225581;
+    --blue-dark: #1a3f63;
+    --blue-light: #e8eef5;
+    --blue-mid: #c5d5e8;
+    --white: #ffffff;
+    --bg: #f4f6f9;
+    --text: #1a1a1a;
+    --text-2: #555;
+    --text-3: #888;
+    --border: rgba(34,85,129,0.15);
+    --border-2: rgba(34,85,129,0.3);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --green: #0F6E56;
+    --green-bg: #E1F5EE;
+    --amber: #7a4800;
+    --amber-bg: #FEF0D6;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --dot-green: #1D9E75;
+    --dot-amber: #EF9F27;
+    --dot-red: #E24B4A;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 48px 16px 60px;
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    width: 100%;
+    max-width: 680px;
+    overflow: hidden;
+  }
+
+  .card-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+  .upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .zone {
+    border: 2px dashed var(--blue-mid);
+    border-radius: var(--radius);
+    padding: 24px 16px 20px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    background: var(--blue-light);
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .zone:hover { background: #dce7f3; border-color: var(--blue); }
+  .zone.filled { border-style: solid; border-color: var(--blue); background: #dce7f3; }
+  .zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+
+  .zone-icon {
+    width: 32px; height: 32px;
+    margin: 0 auto 10px;
+    color: var(--blue);
+    opacity: 0.6;
+  }
+  .zone.filled .zone-icon { opacity: 1; }
+
+  .zone-label { font-size: 12px; font-weight: 600; color: var(--blue); margin-bottom: 4px; letter-spacing: 0.2px; }
+  .zone-name { font-size: 12px; color: var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .zone.filled .zone-name { color: var(--blue-dark); font-weight: 500; }
+
+  .actions { display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    padding: 9px 20px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--blue);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--white);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.12s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--blue-dark); }
+  .btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+
+  .btn-outline {
+    background: var(--white);
+    color: var(--blue);
+    border: 1px solid var(--blue-mid);
+  }
+  .btn-outline:hover { background: var(--blue-light); }
+
+  .err { font-size: 12px; color: var(--red); }
+
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .sc { background: var(--blue-light); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .sc-label { font-size: 11px; color: var(--text-2); margin-bottom: 3px; display: flex; align-items: center; gap: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .sc-val { font-size: 22px; font-weight: 600; }
+  .c-g { color: var(--green); }
+  .c-a { color: var(--amber); }
+  .c-r { color: var(--red); }
+  .d-g { background: var(--dot-green); }
+  .d-a { background: var(--dot-amber); }
+  .d-r { background: var(--dot-red); }
+
+  .toolbar { display: flex; align-items: center; gap: 8px; }
+  .filters { display: flex; gap: 6px; }
+  .fb {
+    padding: 3px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-2);
+    background: var(--white);
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-2);
+    transition: all 0.12s;
+    font-family: inherit;
+  }
+  .fb.on { background: var(--blue); color: var(--white); border-color: var(--blue); }
+
+  .table-wrap {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+  thead { background: var(--blue-light); position: sticky; top: 0; z-index: 1; }
+  th { padding: 8px 10px; text-align: left; font-weight: 600; font-size: 11px; color: var(--blue); border-bottom: 1px solid var(--border); }
+  th:nth-child(1) { width: 40%; }
+  th:nth-child(2) { width: 40%; }
+  th:nth-child(3) { width: 20%; }
+  td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--blue-light); }
+
+  .badge { display:inline-flex; align-items:center; padding:2px 7px; border-radius: var(--radius-sm); font-size:11px; font-weight:500; }
+  .b-d { background: var(--green-bg); color: var(--green); }
+  .b-s { background: var(--amber-bg); color: var(--amber); }
+  .b-x { background: var(--red-bg); color: var(--red); }
+
+  .empty { padding: 32px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+  #results { display: none; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-body">
+
+    <div class="upload-row">
+      <div class="zone" id="zo">
+        <input type="file" accept=".xml,text/xml,application/xml" onchange="load('o',this)">
+        <svg class="zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <div class="zone-label">Gammelt sitemap</div>
+        <div class="zone-name" id="no">Vælg XML-fil</div>
+      </div>
+      <div class="zone" id="zn">
+        <input type="file" accept=".xml,text/xml,application/xml" onchange="load('n',this)">
+        <svg class="zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <div class="zone-label">Nyt sitemap</div>
+        <div class="zone-name" id="nn">Vælg XML-fil</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="btnRun" onclick="run()" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+        Sammenlign
+      </button>
+      <span class="err" id="err"></span>
+    </div>
+
+    <div id="results">
+      <div class="stats">
+        <div class="sc"><div class="sc-label"><span class="dot d-g"></span>Direkte</div><div class="sc-val c-g" id="cntD">0</div></div>
+        <div class="sc"><div class="sc-label"><span class="dot d-a"></span>Forslag</div><div class="sc-val c-a" id="cntS">0</div></div>
+        <div class="sc"><div class="sc-label"><span class="dot d-r"></span>Slettet</div><div class="sc-val c-r" id="cntX">0</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <button class="fb on" onclick="filt('all',this)">Alle</button>
+          <button class="fb" onclick="filt('Forslag',this)">Forslag</button>
+          <button class="fb" onclick="filt('Slettet',this)">Slettet</button>
+          <button class="fb" onclick="filt('Direkte',this)">Direkte</button>
+        </div>
+        <div style="flex:1"></div>
+        <button class="btn btn-outline" onclick="dl()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-7-7l7 7 7-7"/><path d="M5 19h14"/></svg>
+          Download CSV
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gammel slug</th><th>Ny slug</th><th>Type</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let fx={o:null,n:null},rows=[],af='all';
+
+  function load(k,el){
+    if(!el.files[0])return;
+    fx[k]=el.files[0];
+    document.getElementById('z'+k).classList.add('filled');
+    document.getElementById('n'+k).textContent=el.files[0].name;
+    document.getElementById('btnRun').disabled=!(fx.o&&fx.n);
+  }
+
+  function slugs(xml){
+    const doc=new DOMParser().parseFromString(xml,'text/xml');
+    if(doc.querySelector('parsererror'))throw new Error('Ugyldig XML');
+    return[...doc.querySelectorAll('loc')].map(el=>{
+      try{let p=new URL(el.textContent.trim()).pathname;return p.endsWith('/')&&p.length>1?p.slice(0,-1):p||'/';}
+      catch{return el.textContent.trim();}
+    });
+  }
+
+  function sim(a,b){
+    const pa=a.replace(/^\/|\/$/g,'').split('/'),pb=b.replace(/^\/|\/$/g,'').split('/');
+    const la=pa[pa.length-1]||'',lb=pb[pb.length-1]||'';
+    if(la&&la===lb)return 0.9;
+    const common=pa.filter(p=>pb.includes(p)&&p).length;
+    const ml=Math.max(pa.length,pb.length)||1;
+    const lc=lcs(la,lb),ml2=Math.max(la.length,lb.length)||1;
+    return(common/ml)*0.5+(lc/ml2)*0.5;
+  }
+
+  function lcs(a,b){
+    let m=0,dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]+1:0;if(dp[i][j]>m)m=dp[i][j];}
+    return m;
+  }
+
+  function run(){
+    document.getElementById('err').textContent='';
+    const ro=new FileReader(),rn=new FileReader();
+    let to;
+    ro.onload=e=>{to=e.target.result;rn.readAsText(fx.n,'UTF-8');};
+    rn.onload=e=>{
+      try{
+        const os=slugs(to),ns=slugs(e.target.result),nset=new Set(ns),used=new Set();
+        rows=[];
+        for(const s of os){if(nset.has(s)){rows.push({o:s,n:s,t:'Direkte'});used.add(s);}}
+        for(const s of os){
+          if(nset.has(s))continue;
+          let best=null,bs=0;
+          for(const n of ns){if(used.has(n))continue;const sc=sim(s,n);if(sc>bs){bs=sc;best=n;}}
+          if(best&&bs>=0.35){rows.push({o:s,n:best,t:'Forslag'});used.add(best);}
+          else rows.push({o:s,n:'/',t:'Slettet'});
+        }
+        rows.sort((a,b)=>({Forslag:0,Slettet:1,Direkte:2}[a.t]-{Forslag:0,Slettet:1,Direkte:2}[b.t]));
+        document.getElementById('cntD').textContent=rows.filter(r=>r.t==='Direkte').length;
+        document.getElementById('cntS').textContent=rows.filter(r=>r.t==='Forslag').length;
+        document.getElementById('cntX').textContent=rows.filter(r=>r.t==='Slettet').length;
+        document.getElementById('results').style.display='flex';
+        render();
+      }catch(e){document.getElementById('err').textContent='Kunne ikke parse XML: '+e.message;}
+    };
+    ro.readAsText(fx.o,'UTF-8');
+  }
+
+  function filt(f,btn){
+    af=f;
+    document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    render();
+  }
+
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  function render(){
+    const data=af==='all'?rows:rows.filter(r=>r.t===af);
+    document.getElementById('tb').innerHTML=data.length
+      ?data.map(r=>{
+        const bc=r.t==='Direkte'?'b-d':r.t==='Forslag'?'b-s':'b-x';
+        return`<tr><td title="${esc(r.o)}">${esc(r.o)}</td><td title="${esc(r.n)}">${esc(r.n)}</td><td><span class="badge ${bc}">${r.t}</span></td></tr>`;
+      }).join('')
+      :'<tr><td colspan="3" class="empty">Ingen rækker</td></tr>';
+  }
+
+  function dl(){
+    const ch=rows.filter(r=>r.t!=='Direkte');
+    if(!ch.length){alert('Ingen ændringer at eksportere.');return;}
+    const csv='\uFEFF'+ch.map(r=>`"${r.o}","${r.n}"`).join('\r\n');
+    const a=Object.assign(document.createElement('a'),{
+      href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),
+      download:'redirect_map_'+Math.floor(Date.now()/1000)+'.csv'
+    });
+    document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+  }
+</script>
+
+</body>
+</html>
