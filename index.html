@@ -238,13 +238,15 @@
     document.getElementById('btnRun').disabled=!(fx.o&&fx.n);
   }
 
+  const WP_EXCLUDE=/^\/(wp-content|wp-includes|wp-json|wp-admin|feed)\//;
+
   function slugs(xml){
     const doc=new DOMParser().parseFromString(xml,'text/xml');
     if(doc.querySelector('parsererror'))throw new Error('Ugyldig XML');
     return[...doc.querySelectorAll('loc')].map(el=>{
       try{let p=new URL(el.textContent.trim()).pathname;return p.endsWith('/')&&p.length>1?p.slice(0,-1):p||'/';}
       catch{return el.textContent.trim();}
-    });
+    }).filter(p=>!WP_EXCLUDE.test(p));
   }
 
   function sim(a,b){
